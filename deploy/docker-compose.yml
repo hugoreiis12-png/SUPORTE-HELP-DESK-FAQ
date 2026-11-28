@@ -36,6 +36,10 @@ services:
       <<: *backend-env
       ASPNETCORE_ENVIRONMENT: Production
       BubbleSecurity__SigningKey: ${BUBBLE_SIGNING_KEY:?defina BUBBLE_SIGNING_KEY no .env}
+      # Troca de sessão do Bubble por JWT. Sem estas variáveis a rota de login responde 404.
+      BubbleSession__DataApiUrl: ${BUBBLE_DATA_API_URL:?defina BUBBLE_DATA_API_URL no .env}
+      BubbleSession__ApiToken: ${BUBBLE_DATA_API_TOKEN:?defina BUBBLE_DATA_API_TOKEN no .env}
+      BubbleSession__TenantId: ${BUBBLE_TENANT_ID:-comprover}
       # Substitui o localhost de desenvolvimento do appsettings.json.
       Cors__AllowedOrigins__1: ${EXTRA_CORS_ORIGIN:-https://comprover.bubbleapps.io}
     ports:

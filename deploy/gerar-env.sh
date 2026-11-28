@@ -31,6 +31,9 @@ read -r -p "Endereço público da API, sem https:// (ex.: api-helpdesk.seudomini
 read -r -s -p "Senha do usuário helpdesk_app no MongoDB (não aparece na tela): " mongo_password
 echo
 [ -n "$mongo_password" ] || { echo "Senha vazia." >&2; exit 1; }
+read -r -s -p "Token da Data API do Bubble (não aparece na tela): " bubble_token
+echo
+[[ "$bubble_token" =~ ^[A-Za-z0-9]+$ ]] || { echo "Token da Data API vazio ou inválido." >&2; exit 1; }
 
 umask 077
 cat > .env <<EOF
@@ -40,6 +43,10 @@ PUBLIC_API_URL=https://${api_host}/
 
 BUBBLE_SIGNING_KEY=$(openssl rand -base64 48 | tr -d '\r\n')
 STORAGE_LINK_SIGNING_KEY=$(openssl rand -base64 48 | tr -d '\r\n')
+
+BUBBLE_DATA_API_URL=https://comprover.bubbleapps.io/api/1.1
+BUBBLE_DATA_API_TOKEN=${bubble_token}
+BUBBLE_TENANT_ID=comprover
 
 RABBITMQ_USER=helpdesk
 RABBITMQ_PASSWORD=$(openssl rand -hex 32 | tr -d '\r\n')

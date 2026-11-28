@@ -37,33 +37,28 @@ O front **não** abre chamado direto: chamado nasce do FAQ (rota 4).
 
 ## Token (D-04)
 
-JWT HS256 assinado pelo Bubble. Claims: `sub`, `tenant_id`, `roles` (`support_agent` para suporte), `iss=bubble-comprove`, `aud=helpdesk-api`, `exp`, `iat`, `jti`.
-Opcionais: `name`, `email`, `unit` (o Help Desk mostra solicitante e autor das mensagens a partir delas) e `phone`.
-`phone`: celular do próprio usuário, de preferência com país e DDD (`5521999999999`); sem `+`, 10 ou 11 dígitos são tratados como Brasil. Sem ele não há aviso de resolução (ADR-013).
-O workflow do Bubble deve preencher `sub`, `name`, `phone` e `roles` a partir do **usuário logado no servidor**, nunca de valores enviados pela página.
-A assinatura precisa acontecer **no servidor do Bubble** (backend workflow/plugin); nunca no navegador, para não expor a chave.
+JWT HS256 **assinado pela API**; a chave (`BubbleSecurity:SigningKey`) fica só no servidor. Claims: `sub`, `tenant_id`, `roles` (`support_agent` para suporte), `name`, `email`, `phone`, `iss=bubble-comprove`, `aud=helpdesk-api`, `exp`, `iat`, `jti`.
+`unit` ainda não é preenchida pela troca de sessão.
+
+### `POST /api/v1/auth/session` (sem Bearer)
+
+Corpo `{ "sessionId": "<unique id do HelpDeskSessao>" }`; resposta `{ "token": "...", "expiresInSeconds": 300 }`.
+
+1. A API lê o registro pela Data API do Bubble e identifica o usuário pelo `Created By`, que só o servidor do Bubble preenche.
+2. Apaga o registro (uso único) e recusa os criados há mais de 60 s.
+3. Recusa criador sem e-mail (visitante anônimo).
+4. `support_agent` só para quem tem a permissão `Administrador`.
+
+`401`: sessão inválida, usada, vencida ou anônima. `404`: troca desligada (`BubbleSession:DataApiUrl` ou `BubbleSession:ApiToken` vazios).
 
 ## Contrato da página do Bubble com o front
 
 O front roda num iframe da mesma origem do Bubble e conversa por `postMessage`:
+`helpdesk:ready` e `helpdesk:token-request` pedem um token, que o host devolve em `helpdesk:session`; `helpdesk:logout` encerra o login no Bubble.
 
-```html
-<script>
-  window.addEventListener('message', function (event) {
-    if (event.origin !== window.location.origin) return;
-    var type = event.data && event.data.type;
-    if (type === 'helpdesk:ready' || type === 'helpdesk:token-request') {
-      // obterTokenDoBubble(): devolve o JWT emitido pelo backend workflow do Bubble.
-      obterTokenDoBubble().then(function (token) {
-        event.source.postMessage({ type: 'helpdesk:session', token: token }, window.location.origin);
-      });
-    }
-    if (type === 'helpdesk:logout') { /* acionar o logout do Bubble */ }
-  });
-</script>
-```
+A ponte pronta está no repositório do front, em `bubble/session-host.html`. A montagem no Bubble está em [`../DEPLOY-PRODUCAO.md`](../DEPLOY-PRODUCAO.md).
 
-O token vale 5 minutos (`TokenTtlSeconds`). O front renova sozinho: antes de cada chamada, se o token vence em menos de 30 s, e depois de um 401, ele envia `helpdesk:token-request` e espera o host responder.
+O token vale 5 minutos (`TokenTtlSeconds`). O front renova sozinho: antes de cada chamada, se o token vence em menos de 30 s, e depois de um 401.
 
 ## Configuração necessária no servidor
 

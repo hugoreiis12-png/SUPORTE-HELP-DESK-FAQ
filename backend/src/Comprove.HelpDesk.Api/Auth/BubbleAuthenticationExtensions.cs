@@ -21,12 +21,22 @@ public static class BubbleAuthenticationExtensions
         services.AddOptions<BubbleSecurityOptions>().Bind(section).ValidateDataAnnotations().ValidateOnStart();
         var security = section.Get<BubbleSecurityOptions>() ?? new BubbleSecurityOptions();
 
+        AddSessionExchange(services, configuration);
+
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options => ConfigureJwt(options, security));
 
         services.AddAuthorization(options =>
             options.AddPolicy(SupportAgentPolicy, policy => policy.RequireClaim(RolesClaim, RequestContext.SupportAgentRole)));
         return services;
+    }
+
+    private static void AddSessionExchange(IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<BubbleSessionOptions>(configuration.GetSection(BubbleSessionOptions.Section));
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<SessionTokenIssuer>();
+        services.AddHttpClient<BubbleIdentityClient>(client => client.Timeout = TimeSpan.FromSeconds(10));
     }
 
     private static void ConfigureJwt(JwtBearerOptions options, BubbleSecurityOptions security)
