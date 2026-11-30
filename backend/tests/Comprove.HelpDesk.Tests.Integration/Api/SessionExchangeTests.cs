@@ -66,6 +66,18 @@ public sealed class SessionExchangeTests(HelpDeskApiFactory factory) : IClassFix
     }
 
     [Fact]
+    public async Task Session_of_logged_out_visitor_is_rejected_and_deleted()
+    {
+        var bubble = new FakeBubble("Comercial", DateTimeOffset.UtcNow, CreatedBy: "no_user");
+        using var client = CreateClient(bubble);
+
+        var response = await client.PostAsJsonAsync("/api/v1/auth/session", new SessionTokenRequest(SessionId));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.True(bubble.Deleted);
+    }
+
+    [Fact]
     public async Task Exchange_is_off_without_configuration()
     {
         using var client = factory.CreateClient();
@@ -104,9 +116,12 @@ public sealed class SessionExchangeTests(HelpDeskApiFactory factory) : IClassFix
                 : Task.FromException<HttpResponseMessage>(new HttpRequestException("rede indisponível"));
     }
 
-    private sealed class FakeBubble(string permission, DateTimeOffset createdAt, string? Email = "teste@example.com") : HttpMessageHandler
+    private sealed class FakeBubble(
+        string permission, DateTimeOffset createdAt, string? Email = "teste@example.com", string CreatedBy = UserId) : HttpMessageHandler
     {
         private bool _deleted;
+
+        public bool Deleted => _deleted;
 
         private string Authentication => Email is null ? "{}" : $$$"""{"email":{"email":"{{{Email}}}"}}""";
 
@@ -117,7 +132,7 @@ public sealed class SessionExchangeTests(HelpDeskApiFactory factory) : IClassFix
             if (request.Method == HttpMethod.Delete) _deleted = true;
             var json = isUser
                 ? $$$"""{"response":{"Nome":"Pessoa Teste","permissões":["{{{permission}}}"],"authentication":{{{Authentication}}}}}"""
-                : $$$"""{"response":{"Created By":"{{{UserId}}}","Created Date":"{{{createdAt:O}}}"}}""";
+                : $$$"""{"response":{"Created By":"{{{CreatedBy}}}","Created Date":"{{{createdAt:O}}}"}}""";
             var content = new StringContent(json, Encoding.UTF8, "application/json");
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
         }

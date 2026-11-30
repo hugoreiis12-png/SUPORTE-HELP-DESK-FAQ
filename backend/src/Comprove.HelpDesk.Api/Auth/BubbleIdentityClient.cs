@@ -33,9 +33,10 @@ public sealed partial class BubbleIdentityClient(HttpClient http, IOptions<Bubbl
 
         var path = $"obj/{_options.SessionType}/{sessionId}";
         var session = await GetAsync<SessionRecord>(path, cancellationToken);
-        if (session?.CreatedBy is not { } userId || !BubbleId().IsMatch(userId)) return null;
-        // Uso único: quem não conseguir apagar o registro não recebe token.
-        if (!await DeleteAsync(path, cancellationToken) || IsStale(session.CreatedDate)) return null;
+        if (session is null) return null;
+        // Uso único e sem acúmulo: apaga antes de validar, inclusive a sessão de visitante (no_user).
+        if (!await DeleteAsync(path, cancellationToken)) return null;
+        if (session.CreatedBy is not { } userId || !BubbleId().IsMatch(userId) || IsStale(session.CreatedDate)) return null;
 
         var user = await GetAsync<UserRecord>($"obj/user/{userId}", cancellationToken);
         // Visitante anônimo do Bubble não tem e-mail: não vira usuário da API.
