@@ -75,13 +75,34 @@ public sealed class SessionExchangeTests(HelpDeskApiFactory factory) : IClassFix
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    private HttpClient CreateClient(FakeBubble bubble) => factory.WithWebHostBuilder(builder =>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Bubble_failure_becomes_service_unavailable(bool timesOut)
+    {
+        using var client = CreateClient(new FailingBubble(timesOut));
+
+        var response = await client.PostAsJsonAsync("/api/v1/auth/session", new SessionTokenRequest(SessionId));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+    }
+
+    private HttpClient CreateClient(HttpMessageHandler bubble) => factory.WithWebHostBuilder(builder =>
     {
         builder.UseSetting("BubbleSession:DataApiUrl", "https://bubble.test/api/1.1");
         builder.UseSetting("BubbleSession:ApiToken", "tests-only-token");
         builder.ConfigureTestServices(services => services.AddHttpClient<BubbleIdentityClient>()
             .ConfigurePrimaryHttpMessageHandler(() => bubble));
     }).CreateClient();
+
+    // Bubble fora do ar: tempo esgotado (cancelamento que não veio do cliente) ou falha de rede.
+    private sealed class FailingBubble(bool timesOut) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            timesOut
+                ? Task.FromException<HttpResponseMessage>(new TaskCanceledException("tempo esgotado"))
+                : Task.FromException<HttpResponseMessage>(new HttpRequestException("rede indisponível"));
+    }
 
     private sealed class FakeBubble(string permission, DateTimeOffset createdAt, string? Email = "teste@example.com") : HttpMessageHandler
     {

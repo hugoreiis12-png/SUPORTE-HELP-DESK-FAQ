@@ -1,3 +1,4 @@
+using Comprove.HelpDesk.Api.Auth;
 using Comprove.HelpDesk.Application.Exceptions;
 using Comprove.HelpDesk.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +16,11 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
         {
             await next(context);
         }
+        // O cliente desistiu (aba fechada, timeout dele): não há a quem responder nem erro do servidor.
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            logger.LogInformation("Requisição cancelada pelo cliente: {Path}", context.Request.Path);
+        }
         catch (Exception ex)
         {
             await WriteProblemAsync(context, ex);
@@ -27,6 +33,10 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
         if (status == StatusCodes.Status500InternalServerError)
         {
             logger.LogError(ex, "Erro não tratado.");
+        }
+        else if (status == StatusCodes.Status503ServiceUnavailable)
+        {
+            logger.LogWarning(ex, "Dependência externa indisponível.");
         }
 
         var problem = new ProblemDetails
@@ -48,6 +58,7 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
         TicketAccessDeniedException => (StatusCodes.Status403Forbidden, "Ação não permitida."),
         ConcurrencyConflictException => (StatusCodes.Status409Conflict, "Conflito de atualização."),
         ProtocolCollisionException => (StatusCodes.Status409Conflict, "Conflito ao gerar protocolo."),
+        BubbleUnavailableException => (StatusCodes.Status503ServiceUnavailable, "Serviço indisponível."),
         _ => (StatusCodes.Status500InternalServerError, "Erro interno."),
     };
 }

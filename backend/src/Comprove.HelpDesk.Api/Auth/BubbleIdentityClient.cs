@@ -15,6 +15,20 @@ public sealed partial class BubbleIdentityClient(HttpClient http, IOptions<Bubbl
 
     public async Task<BubbleIdentity?> ConsumeAsync(string sessionId, CancellationToken cancellationToken)
     {
+        try
+        {
+            return await ConsumeCoreAsync(sessionId, cancellationToken);
+        }
+        // Cancelamento pelo próprio cliente segue como cancelamento; o resto é falha do Bubble.
+        catch (Exception ex) when (ex is HttpRequestException
+            || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            throw new BubbleUnavailableException(ex);
+        }
+    }
+
+    private async Task<BubbleIdentity?> ConsumeCoreAsync(string sessionId, CancellationToken cancellationToken)
+    {
         if (!BubbleId().IsMatch(sessionId)) return null;
 
         var path = $"obj/{_options.SessionType}/{sessionId}";
