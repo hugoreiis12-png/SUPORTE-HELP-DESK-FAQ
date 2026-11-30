@@ -152,15 +152,24 @@ services:
     depends_on: [api]
     networks: [edge]
 
+# Faixas fixas: o .160 esgotou os pools automáticos do Docker. HELPDESK_NET_PREFIX troca as quatro de uma vez.
 networks:
   broker:
     internal: true
+    ipam:
+      config: [{ subnet: "${HELPDESK_NET_PREFIX:-10.207.0}.0/27" }]
   # Só API, Worker e túnel: o RabbitMQ e o HTTPS não enxergam o caminho até o banco.
   data:
     internal: true
+    ipam:
+      config: [{ subnet: "${HELPDESK_NET_PREFIX:-10.207.0}.32/27" }]
   edge:
+    ipam:
+      config: [{ subnet: "${HELPDESK_NET_PREFIX:-10.207.0}.64/27" }]
   # Saída do túnel até o .142.
   uplink:
+    ipam:
+      config: [{ subnet: "${HELPDESK_NET_PREFIX:-10.207.0}.96/27" }]
 
 volumes:
   rabbitmq_data:

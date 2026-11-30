@@ -53,7 +53,8 @@ Referência: 63 unitários e 68 de integração passando. Não use `:` no caminh
 
 1. Prepare a chave do túnel SSH: seção 1 de [`../deploy/README.md`](../deploy/README.md).
 2. Gere o `.env` **no servidor** com `bash gerar-env.sh`. Ele pede o endereço da API, a senha do `helpdesk_app` e o token da Data API do Bubble, e cria chaves novas. Não reaproveite chaves de desenvolvimento.
-3. Se já existe um `.env` ou uma stack, **não gere outro**: acrescente só as variáveis de login. Trocar chaves invalida tokens e links assinados.
+3. Se já existe um `.env` ou uma stack, **não gere outro**: acrescente só as variáveis de login (`BUBBLE_DATA_API_URL`, `BUBBLE_DATA_API_TOKEN`, `BUBBLE_TENANT_ID`). Trocar chaves invalida tokens e links assinados. Um `.env` gerado antes do login por sessão não as tem, e a stack falha com `defina BUBBLE_DATA_API_URL`.
+4. Redes: a stack usa faixas fixas `10.207.0.0/25` (o `.160` esgotou os pools automáticos do Docker). Confira com `ip route` e `docker network inspect` que nada usa `10.207.0.x`; se usar, defina `HELPDESK_NET_PREFIX` nas variáveis da stack.
 
 | Variável | Valor |
 |---|---|
@@ -67,7 +68,7 @@ Referência: 63 unitários e 68 de integração passando. Não use `:` no caminh
 | `BUBBLE_TENANT_ID` | `comprover` |
 | `OPENWA_ENABLED` | `false` até o passo 7 |
 
-4. Crie ou atualize a stack no Portainer (seção 3 do `deploy/README.md`) e configure o HTTPS (seção 4).
+5. Crie ou atualize a stack no Portainer (seção 3 do `deploy/README.md`) e configure o HTTPS (seção 4).
 
 ## 4. Conferir a API
 
@@ -95,7 +96,7 @@ Confira também nos logs que o Worker subiu sem erro e que `rabbitmq-init` termi
 | Tipo `HelpDeskSessao` | Sem campos próprios. Data API ativa. Privacidade: `everyone` sem nenhuma permissão; regra `criador` (`This HelpDeskSessao's Creator is Current User`) apenas com visualização, sem busca |
 | `faq` e `suporte_helpdesk`: botão de ID `comprove-session-btn` | Workflow "clicked": **Create a new HelpDeskSessao** → **Run javascript** (Toolbox): `window.comproveSessionCreated('<Result of step 1's unique id>')` |
 | Mesmas páginas: botão de ID `comprove-logout-btn` | Workflow "clicked": **Log the user out** → **Go to page index** |
-| Elemento HTML das duas páginas | Ponte `bubble/session-host.html` no **início**; `COMPROVE_CONFIG.token` vazio; **"Run as iframe" desligado** |
+| Elemento HTML das duas páginas | Conteúdo inteiro de `dist-bubble/faq.bubble.html` e `dist-bubble/helpdesk.bubble.html` (o build já inclui configuração de produção e ponte de sessão); **"Run as iframe" desligado** |
 
 Os botões precisam continuar **visíveis para o Bubble** (a ponte os esconde por CSS). Elemento oculto no editor não existe na página.
 
@@ -114,8 +115,7 @@ Os botões precisam continuar **visíveis para o Bubble** (a ponte os esconde po
 
 ### 5.3 Quando houver um novo build do front
 
-Colar um build novo **substitui o conteúdo do elemento e apaga a ponte**. Inclua a ponte de novo no início (ou no próprio script de build), mantenha o token vazio, o `apiUrl` correto e "Run as iframe" desligado.
-`scripts/build-bubble.mjs` do front recebe a URL por `VITE_API_BASE_URL`. A página publicada hoje usa `COMPROVE_CONFIG.apiUrl`, que não existe no código versionado: confirme como o código novo recebe a URL, porque a ponte lê `COMPROVE_CONFIG.apiUrl`.
+No repositório do front: `VITE_API_BASE_URL=https://api-helpdesk.niojfc.cloud.com.br npm run build:bubble` e cole o arquivo inteiro de cada tela. O build grava `COMPROVE_CONFIG` (token vazio, `carregarLista: true`) e embute `bubble/session-host.html`, então nada se perde ao colar. Mantenha "Run as iframe" desligado.
 
 ## 6. Testes de aceite (versão publicada)
 
