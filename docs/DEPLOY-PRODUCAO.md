@@ -7,7 +7,7 @@ Nenhum segredo entra neste repositório.
 |---|---|
 | API, Worker, RabbitMQ | Servidor `.160`, stack do Portainer (`deploy/docker-compose.yml`) |
 | MongoDB (`helpdesk_database`) | Servidor `.142`, alcançado por túnel SSH |
-| URL pública da API | `https://api-helpdesk.niojfc.cloud.com.br` |
+| URL pública da API | `https://api-helpdesk.niojfc.cloud` |
 | Telas `faq` e `suporte_helpdesk` | App Bubble `comprover` (versão publicada) |
 
 Validado até aqui, só em ambiente local com `version-test`: login e renovação com um usuário administrador.
@@ -58,7 +58,7 @@ Referência: 63 unitários e 68 de integração passando. Não use `:` no caminh
 
 | Variável | Valor |
 |---|---|
-| `PUBLIC_API_URL` | `https://api-helpdesk.niojfc.cloud.com.br/` (com barra final) |
+| `PUBLIC_API_URL` | `https://api-helpdesk.niojfc.cloud/` (com barra final) |
 | `BUBBLE_SIGNING_KEY` | Assina o JWT. Só no servidor |
 | `STORAGE_LINK_SIGNING_KEY` | Assina os links de anexos |
 | `MONGO_CONNECTION_STRING` | Usuário `helpdesk_app`, via `mongo-tunnel:27018` |
@@ -75,12 +75,12 @@ Referência: 63 unitários e 68 de integração passando. Não use `:` no caminh
 | Teste | Esperado |
 |---|---|
 | `curl -s http://127.0.0.1:5112/health` (no servidor) | `Healthy` (Mongo e RabbitMQ) |
-| `curl -i https://api-helpdesk.niojfc.cloud.com.br/api/v1/me` | `401` |
+| `curl -i https://api-helpdesk.niojfc.cloud/api/v1/me` | `401` |
 | Comando abaixo | `401`. Se vier `404`, faltam variáveis de login; se vier `500`, veja os logs da `api` (URL, token ou tipo no Bubble) |
 | `/swagger` | `404` |
 
 ```bash
-curl -i -X POST https://api-helpdesk.niojfc.cloud.com.br/api/v1/auth/session \
+curl -i -X POST https://api-helpdesk.niojfc.cloud/api/v1/auth/session \
   -H 'Content-Type: application/json' -d '{"sessionId":"1700000000000x100000000000000001"}'
 ```
 
@@ -106,7 +106,7 @@ Os botões precisam continuar **visíveis para o Bubble** (a ponte os esconde po
 
 1. Revise as alterações pendentes com a equipe e anote a versão publicada atual, para poder voltar.
 2. Confira no editor que as duas páginas não têm token fixo nem dados de prévia.
-3. Troque `COMPROVE_CONFIG.apiUrl` nas **duas** páginas para `https://api-helpdesk.niojfc.cloud.com.br`. A ponte usa esse mesmo valor. A CSP do app já lista o domínio em `connect-src` e `img-src`.
+3. Troque `COMPROVE_CONFIG.apiUrl` nas **duas** páginas para `https://api-helpdesk.niojfc.cloud`. A ponte usa esse mesmo valor. A CSP do app já lista o domínio em `connect-src` e `img-src`.
 4. Publique.
 5. **Depois**, volte o `apiUrl` do `version-test` para o endereço de teste. A API de produção só enxerga sessões do banco publicado, então o login do `version-test` apontado para ela falha.
    - Toda publicação seguinte exige repetir os passos 3 a 5. Uma melhoria futura é escolher a URL pelo caminho (`/version-test` ou publicado).
@@ -115,7 +115,7 @@ Os botões precisam continuar **visíveis para o Bubble** (a ponte os esconde po
 
 ### 5.3 Quando houver um novo build do front
 
-No repositório do front: `VITE_API_BASE_URL=https://api-helpdesk.niojfc.cloud.com.br npm run build:bubble` e cole o arquivo inteiro de cada tela. O build grava `COMPROVE_CONFIG` (token vazio, `carregarLista: true`) e embute `bubble/session-host.html`, então nada se perde ao colar. Mantenha "Run as iframe" desligado.
+No repositório do front: `VITE_API_BASE_URL=https://api-helpdesk.niojfc.cloud npm run build:bubble` e cole o arquivo inteiro de cada tela. O build grava `COMPROVE_CONFIG` (token vazio, `carregarLista: true`) e embute `bubble/session-host.html`, então nada se perde ao colar. Mantenha "Run as iframe" desligado.
 
 ## 6. Testes de aceite (versão publicada)
 
