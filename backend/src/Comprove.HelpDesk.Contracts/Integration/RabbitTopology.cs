@@ -14,6 +14,7 @@ public static class RabbitTopology
 
     public const string ClassificationQueue = "ticket.created.classification";
     public const string DispatchQueue = "ticket.classified.dispatch";
+    public const string CreatedNotifyQueue = "ticket.created.notify";
     public const string ResolvedNotifyQueue = "ticket.resolved.notify";
     public const string IntegrationQueue = "integration.comprove.query";
 

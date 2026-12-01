@@ -10,8 +10,8 @@ Nenhum segredo entra neste repositório.
 | URL pública da API | `https://api-helpdesk.niojfc.cloud` |
 | Telas `faq` e `suporte_helpdesk` | App Bubble `comprover` (versão publicada) |
 
-Validado até aqui, só em ambiente local com `version-test`: login e renovação com um usuário administrador.
-**Não validados:** logout no navegador, usuário comum e visitante no Bubble real, o banco do servidor e o ciclo de chamado deste ambiente.
+O login anterior foi validado só localmente em `version-test`, antes da persistência de 3 horas.
+**Ainda não validados:** persistência entre páginas e expiração de 3 horas, logout no navegador, usuário comum e visitante no Bubble real, o banco do servidor e o ciclo de chamado deste ambiente.
 
 ---
 
@@ -98,6 +98,8 @@ Confira também nos logs que o Worker subiu sem erro e que `rabbitmq-init` termi
 | Mesmas páginas: botão de ID `comprove-logout-btn` | Workflow "clicked": **Log the user out** → **Go to page index** |
 | Elemento HTML das duas páginas | Conteúdo inteiro de `dist-bubble/faq.bubble.html` e `dist-bubble/helpdesk.bubble.html` (o build já inclui configuração de produção e ponte de sessão); **"Run as iframe" desligado** |
 
+A ponte mantém o JWT em `sessionStorage` da aba do navegador. Ao navegar entre FAQ e Help Desk na mesma aba, o segundo app reutiliza o JWT válido e não cria outro `HelpDeskSessao`. O token expira após 3 horas; a ponte apaga o cache, aciona o logout Bubble e leva o usuário para `index`. Para testar em `version-test`, a API configurada precisa consultar a Data API do Bubble em modo de teste; a API de produção consulta os dados publicados e não encontra sessões criadas no branch de teste.
+
 Os botões precisam continuar **visíveis para o Bubble** (a ponte os esconde por CSS). Elemento oculto no editor não existe na página.
 
 ### 5.2 Publicar
@@ -121,11 +123,11 @@ No repositório do front: `VITE_API_BASE_URL=https://api-helpdesk.niojfc.cloud n
 
 | Cenário | Esperado |
 |---|---|
-| Administrador abre `faq` e `suporte_helpdesk` | Abrem sem digitar token |
-| Uso por mais de 6 minutos | Continua funcionando (renovação automática) |
+| Administrador abre `faq` e `suporte_helpdesk` na mesma aba | O segundo app reaproveita a sessão; sem nova troca por `HelpDeskSessao` |
+| Uso após a expiração de 3 horas | Limpa o token, encerra a sessão Bubble e redireciona para `index` para novo login |
 | Usuário comum | `faq` abre; Help Desk mostra acesso restrito |
 | Visitante sem login | Nenhum dado; sessão recusada |
-| "Sair da conta" | Encerra o login do Bubble e vai para `index`. O JWT já emitido segue válido até vencer (até 5 min) |
+| "Sair da conta" | Apaga o token da aba, encerra o login do Bubble e vai para `index`. O JWT já emitido continua válido no servidor até vencer (até 3 h) |
 | `HelpDeskSessao` sem token pela Data API | Não lista registros nem devolve campos |
 | Após os testes | Não há acúmulo de `HelpDeskSessao`. Com a API fora do ar, registros podem sobrar: apague os antigos |
 | Ciclo completo, com um chamado de teste combinado | Dúvida com anexo → triagem do Worker → agente atribuído → resposta → "Resolver e sincronizar" → FAQ atualizado |

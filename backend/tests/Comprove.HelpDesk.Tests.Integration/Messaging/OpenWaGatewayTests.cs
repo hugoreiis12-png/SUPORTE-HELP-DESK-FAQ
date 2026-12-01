@@ -85,13 +85,15 @@ public sealed class OpenWaGatewayTests
     }
 
     [Theory]
-    [InlineData(false, "", true)]
-    [InlineData(true, "https://wa.test", true)]
-    [InlineData(true, "http://wa.test", false)]
-    [InlineData(true, "", false)]
-    public void Enabled_channel_requires_https_and_credentials(bool enabled, string url, bool valid)
+    [InlineData(false, "", "", true)]
+    [InlineData(true, "https://wa.test", "https://portal.test", true)]
+    [InlineData(true, "http://wa.test", "https://portal.test", false)]
+    [InlineData(true, "", "https://portal.test", false)]
+    [InlineData(true, "https://wa.test", "", false)]
+    [InlineData(true, "https://wa.test", "http://portal.test", false)]
+    public void Enabled_channel_requires_https_urls_and_credentials(bool enabled, string url, string portal, bool valid)
     {
-        var options = new OpenWaOptions { Enabled = enabled, BaseUrl = url, SessionId = "s", ApiKey = "k" };
+        var options = new OpenWaOptions { Enabled = enabled, BaseUrl = url, PortalUrl = portal, SessionId = "s", ApiKey = "k" };
 
         Assert.Equal(valid, Validator.TryValidateObject(options, new ValidationContext(options), [], validateAllProperties: true));
     }

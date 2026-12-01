@@ -11,6 +11,7 @@ public static class WorkerServiceExtensions
         services.AddHostedService<OutboxRelayService>();
         services.AddHostedService<TicketCreatedClassificationWorker>();
         services.AddHostedService<TicketClassifiedDispatchWorker>();
+        services.AddHostedService<TicketCreatedNotifyWorker>();
         services.AddHostedService<TicketResolvedNotifyWorker>();
         services.AddHostedService<ComproveIntegrationWorker>();
         return services;

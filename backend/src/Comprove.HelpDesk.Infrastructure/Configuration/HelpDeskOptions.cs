@@ -94,6 +94,9 @@ public sealed class OpenWaOptions : IValidatableObject
 
     public string ApiKey { get; set; } = string.Empty;
 
+    // Link do Comprove citado nos avisos (login e acompanhamento do chamado).
+    public string PortalUrl { get; set; } = string.Empty;
+
     // HTTPS obrigatório: a chave e o telefone do usuário trafegam na chamada.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -102,9 +105,14 @@ public sealed class OpenWaOptions : IValidatableObject
             yield break;
         }
 
-        if (!Uri.TryCreate(BaseUrl, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps)
+        if (!IsHttps(BaseUrl))
         {
             yield return new ValidationResult("OpenWa:BaseUrl deve ser uma URL https.", [nameof(BaseUrl)]);
+        }
+
+        if (!IsHttps(PortalUrl))
+        {
+            yield return new ValidationResult("OpenWa:PortalUrl deve ser uma URL https.", [nameof(PortalUrl)]);
         }
 
         if (string.IsNullOrWhiteSpace(SessionId) || string.IsNullOrWhiteSpace(ApiKey))
@@ -112,4 +120,7 @@ public sealed class OpenWaOptions : IValidatableObject
             yield return new ValidationResult("OpenWa:SessionId e OpenWa:ApiKey são obrigatórios.", [nameof(SessionId)]);
         }
     }
+
+    private static bool IsHttps(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps;
 }

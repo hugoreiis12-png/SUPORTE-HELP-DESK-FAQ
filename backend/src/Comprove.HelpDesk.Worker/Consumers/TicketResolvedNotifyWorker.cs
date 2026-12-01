@@ -27,20 +27,8 @@ public sealed class TicketResolvedNotifyWorker(
     protected override async Task ProcessOnceAsync(IServiceProvider services, EventEnvelope envelope, CancellationToken ct)
     {
         await base.ProcessOnceAsync(services, envelope, ct);
-        await NotifyRequesterAsync(services, envelope, ct);
-    }
-
-    private async Task NotifyRequesterAsync(IServiceProvider services, EventEnvelope envelope, CancellationToken ct)
-    {
-        if (!services.GetRequiredService<IOptions<OpenWaOptions>>().Value.Enabled)
-        {
-            return;
-        }
-
         var payload = EnvelopeReader.ReadPayload<TicketResolvedPayload>(envelope);
-        var outcome = await services.GetRequiredService<NotifyResolutionUseCase>()
-            .ExecuteAsync(EnvelopeReader.SystemContext(envelope), payload.TicketId, envelope.EventId.ToString(), ct);
-        _logger.LogInformation("Aviso de resolução do chamado {TicketId}: {Outcome}.", payload.TicketId, outcome);
+        await RequesterNoticeSender.SendAsync(services, envelope, payload.TicketId, RequesterNotice.Resolved, _logger, ct);
     }
 
     protected override Task ProcessAsync(IServiceProvider services, EventEnvelope envelope, CancellationToken ct)

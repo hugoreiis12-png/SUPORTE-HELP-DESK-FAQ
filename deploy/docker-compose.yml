@@ -36,6 +36,7 @@ services:
       <<: *backend-env
       ASPNETCORE_ENVIRONMENT: Production
       BubbleSecurity__SigningKey: ${BUBBLE_SIGNING_KEY:?defina BUBBLE_SIGNING_KEY no .env}
+      BubbleSecurity__TokenTtlSeconds: ${BUBBLE_TOKEN_TTL_SECONDS:-10800}
       # Troca de sessão do Bubble por JWT. Sem estas variáveis a rota de login responde 404.
       BubbleSession__DataApiUrl: ${BUBBLE_DATA_API_URL:?defina BUBBLE_DATA_API_URL no .env}
       BubbleSession__ApiToken: ${BUBBLE_DATA_API_TOKEN:?defina BUBBLE_DATA_API_TOKEN no .env}
@@ -66,6 +67,7 @@ services:
       OpenWa__BaseUrl: ${OPENWA_BASE_URL:-}
       OpenWa__SessionId: ${OPENWA_SESSION_ID:-}
       OpenWa__ApiKey: ${OPENWA_API_KEY:-}
+      OpenWa__PortalUrl: ${OPENWA_PORTAL_URL:-}
 
   rabbitmq:
     image: rabbitmq:3.13-management

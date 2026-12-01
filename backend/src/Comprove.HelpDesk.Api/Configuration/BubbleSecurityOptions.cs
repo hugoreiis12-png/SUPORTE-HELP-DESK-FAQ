@@ -17,6 +17,6 @@ public sealed class BubbleSecurityOptions
     [Required]
     public string Audience { get; set; } = string.Empty;
 
-    [Range(60, 3600)]
-    public int TokenTtlSeconds { get; set; } = 300;
+    [Range(60, 10800)]
+    public int TokenTtlSeconds { get; set; } = 10800;
 }

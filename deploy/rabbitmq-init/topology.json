@@ -49,6 +49,17 @@
       }
     },
     {
+      "name": "ticket.created.notify",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "helpdesk.dlx",
+        "x-dead-letter-routing-key": "ticket.created.notify.dlq"
+      }
+    },
+    {
       "name": "ticket.resolved.notify",
       "vhost": "/",
       "durable": true,
@@ -81,6 +92,15 @@
     },
     {
       "name": "ticket.classified.dispatch.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "ticket.created.notify.dlq",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
@@ -135,6 +155,14 @@
     {
       "source": "helpdesk.topic",
       "vhost": "/",
+      "destination": "ticket.created.notify",
+      "destination_type": "queue",
+      "routing_key": "helpdesk.ticket.created",
+      "arguments": {}
+    },
+    {
+      "source": "helpdesk.topic",
+      "vhost": "/",
       "destination": "ticket.resolved.notify",
       "destination_type": "queue",
       "routing_key": "helpdesk.ticket.resolved",
@@ -162,6 +190,14 @@
       "destination": "ticket.classified.dispatch.dlq",
       "destination_type": "queue",
       "routing_key": "ticket.classified.dispatch.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "helpdesk.dlx",
+      "vhost": "/",
+      "destination": "ticket.created.notify.dlq",
+      "destination_type": "queue",
+      "routing_key": "ticket.created.notify.dlq",
       "arguments": {}
     },
     {

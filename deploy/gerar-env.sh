@@ -43,6 +43,7 @@ PUBLIC_API_URL=https://${api_host}/
 
 BUBBLE_SIGNING_KEY=$(openssl rand -base64 48 | tr -d '\r\n')
 STORAGE_LINK_SIGNING_KEY=$(openssl rand -base64 48 | tr -d '\r\n')
+BUBBLE_TOKEN_TTL_SECONDS=10800
 
 BUBBLE_DATA_API_URL=https://comprover.bubbleapps.io/api/1.1
 BUBBLE_DATA_API_TOKEN=${bubble_token}

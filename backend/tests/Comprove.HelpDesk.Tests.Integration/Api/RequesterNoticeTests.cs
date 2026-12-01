@@ -8,9 +8,11 @@ using Xunit;
 
 namespace Comprove.HelpDesk.Tests.Integration.Api;
 
-// Do token ao aviso: o celular de quem abriu é gravado no chamado e usado quando o suporte resolve.
-public sealed class ResolutionNoticeTests(HelpDeskApiFactory factory) : IClassFixture<HelpDeskApiFactory>
+// Do token ao aviso: o celular de quem abriu é gravado no chamado e usado na abertura e na resolução.
+public sealed class RequesterNoticeTests(HelpDeskApiFactory factory) : IClassFixture<HelpDeskApiFactory>
 {
+    private const string PortalUrl = "https://portal.test/";
+
     private readonly string _tenant = $"tenant-{Guid.NewGuid():N}";
     private readonly FakeWhatsApp _whatsApp = new();
 
@@ -62,28 +64,42 @@ public sealed class ResolutionNoticeTests(HelpDeskApiFactory factory) : IClassFi
         (await Agent.PostAsJsonAsync($"/api/v1/support/tickets/{ticketId}/resolution", resolution)).EnsureSuccessStatusCode();
     }
 
-    private async Task<ResolutionNoticeOutcome> NotifyAsync(string ticketId, string eventId)
+    private async Task<RequesterNoticeOutcome> NotifyAsync(string ticketId, RequesterNotice notice, string eventId)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        var useCase = ActivatorUtilities.CreateInstance<NotifyResolutionUseCase>(services, _whatsApp);
-        return await useCase.ExecuteAsync(System, ticketId, eventId, default);
+        var useCase = ActivatorUtilities.CreateInstance<NotifyRequesterUseCase>(scope.ServiceProvider, _whatsApp);
+        return await useCase.ExecuteAsync(System, ticketId, notice, eventId, PortalUrl, default);
     }
 
     [Fact]
-    public async Task Sends_the_official_resolution_to_the_phone_of_who_opened_the_ticket()
+    public async Task Opening_notice_carries_name_code_title_and_portal_link()
     {
         var ticketId = await OpenAsync("+55 (21) 99999-9999");
-        await ResolveAsync(ticketId);
 
-        var outcome = await NotifyAsync(ticketId, "event-1");
+        var outcome = await NotifyAsync(ticketId, RequesterNotice.Opened, "event-open-1");
 
-        Assert.Equal(ResolutionNoticeOutcome.Sent, outcome);
+        Assert.Equal(RequesterNoticeOutcome.Sent, outcome);
         Assert.Equal("5521999999999", Assert.Single(_whatsApp.CheckedPhones));
         var message = Assert.Single(_whatsApp.Sent);
         Assert.Equal("552199999999@c.us", message.ChatId);
-        Assert.StartsWith("Olá, Thiago! Seu chamado SUP-", message.Text);
-        Assert.Contains("Resolução: Atualize o aplicativo", message.Text);
+        Assert.StartsWith("Olá, Thiago! Tudo bem? Seu chamado SUP-", message.Text);
+        Assert.Contains("foi aberto com sucesso", message.Text);
+        Assert.Contains($"acesse: {PortalUrl}", message.Text);
+    }
+
+    [Fact]
+    public async Task Resolved_notice_points_to_the_portal_without_the_internal_note()
+    {
+        var ticketId = await OpenAsync("21999999999");
+        await ResolveAsync(ticketId);
+
+        var outcome = await NotifyAsync(ticketId, RequesterNotice.Resolved, "event-1");
+
+        Assert.Equal(RequesterNoticeOutcome.Sent, outcome);
+        var message = Assert.Single(_whatsApp.Sent);
+        Assert.StartsWith("Olá, Thiago! Tudo bem? Seu chamado SUP-", message.Text);
+        Assert.Contains("foi finalizado com sucesso", message.Text);
+        Assert.Contains($"Acesse {PortalUrl} para visualizá-la.", message.Text);
         Assert.DoesNotContain("SEGREDO INTERNO", message.Text);
     }
 
@@ -91,22 +107,34 @@ public sealed class ResolutionNoticeTests(HelpDeskApiFactory factory) : IClassFi
     public async Task Redelivering_the_same_event_does_not_send_twice()
     {
         var ticketId = await OpenAsync("21999999999");
+
+        await NotifyAsync(ticketId, RequesterNotice.Opened, "event-2");
+        var second = await NotifyAsync(ticketId, RequesterNotice.Opened, "event-2");
+
+        Assert.Equal(RequesterNoticeOutcome.AlreadySent, second);
+        Assert.Single(_whatsApp.Sent);
+    }
+
+    [Fact]
+    public async Task Opening_and_resolution_are_sent_separately()
+    {
+        var ticketId = await OpenAsync("21999999999");
+        await NotifyAsync(ticketId, RequesterNotice.Opened, "event-6");
         await ResolveAsync(ticketId);
 
-        await NotifyAsync(ticketId, "event-2");
-        var second = await NotifyAsync(ticketId, "event-2");
+        await NotifyAsync(ticketId, RequesterNotice.Resolved, "event-7");
 
-        Assert.Equal(ResolutionNoticeOutcome.AlreadySent, second);
-        Assert.Single(_whatsApp.Sent);
+        Assert.Equal(2, _whatsApp.Sent.Count);
+        Assert.Contains("foi aberto com sucesso", _whatsApp.Sent[0].Text);
+        Assert.Contains("foi finalizado com sucesso", _whatsApp.Sent[1].Text);
     }
 
     [Fact]
     public async Task Ticket_without_a_valid_phone_is_not_notified()
     {
         var ticketId = await OpenAsync("sem telefone");
-        await ResolveAsync(ticketId);
 
-        Assert.Equal(ResolutionNoticeOutcome.NoPhone, await NotifyAsync(ticketId, "event-3"));
+        Assert.Equal(RequesterNoticeOutcome.NoPhone, await NotifyAsync(ticketId, RequesterNotice.Opened, "event-3"));
         Assert.Empty(_whatsApp.Sent);
     }
 
@@ -115,9 +143,8 @@ public sealed class ResolutionNoticeTests(HelpDeskApiFactory factory) : IClassFi
     {
         _whatsApp.ChatId = null;
         var ticketId = await OpenAsync("21999999999");
-        await ResolveAsync(ticketId);
 
-        Assert.Equal(ResolutionNoticeOutcome.NotOnWhatsApp, await NotifyAsync(ticketId, "event-4"));
+        Assert.Equal(RequesterNoticeOutcome.NotOnWhatsApp, await NotifyAsync(ticketId, RequesterNotice.Opened, "event-4"));
         Assert.Empty(_whatsApp.Sent);
     }
 
@@ -126,7 +153,7 @@ public sealed class ResolutionNoticeTests(HelpDeskApiFactory factory) : IClassFi
     {
         var ticketId = await OpenAsync("21999999999");
 
-        Assert.Equal(ResolutionNoticeOutcome.NotResolved, await NotifyAsync(ticketId, "event-5"));
+        Assert.Equal(RequesterNoticeOutcome.NotResolved, await NotifyAsync(ticketId, RequesterNotice.Resolved, "event-5"));
         Assert.Empty(_whatsApp.Sent);
     }
 

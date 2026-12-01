@@ -42,7 +42,7 @@ JWT HS256 **assinado pela API**; a chave (`BubbleSecurity:SigningKey`) fica só 
 
 ### `POST /api/v1/auth/session` (sem Bearer)
 
-Corpo `{ "sessionId": "<unique id do HelpDeskSessao>" }`; resposta `{ "token": "...", "expiresInSeconds": 300 }`.
+Corpo `{ "sessionId": "<unique id do HelpDeskSessao>" }`; resposta `{ "token": "...", "expiresInSeconds": 10800 }`.
 
 1. A API lê o registro pela Data API do Bubble e identifica o usuário pelo `Created By`, que só o servidor do Bubble preenche.
 2. Apaga o registro (uso único) e recusa os criados há mais de 60 s.
@@ -58,7 +58,7 @@ O front roda num iframe da mesma origem do Bubble e conversa por `postMessage`:
 
 A ponte pronta está no repositório do front, em `bubble/session-host.html`. A montagem no Bubble está em [`../DEPLOY-PRODUCAO.md`](../DEPLOY-PRODUCAO.md).
 
-O token vale 5 minutos (`TokenTtlSeconds`). O front renova sozinho: antes de cada chamada, se o token vence em menos de 30 s, e depois de um 401.
+O JWT vale 3 horas (`TokenTtlSeconds=10800`). O front guarda o token em `sessionStorage`, compartilhado entre FAQ e Help Desk na mesma aba. Ao expirar ou receber `401`, apaga o token, encerra a sessão Bubble e redireciona para `index`; não renova silenciosamente.
 
 ## Configuração necessária no servidor
 

@@ -23,7 +23,7 @@ public static class DependencyInjection
         services.AddScoped<FaqReadUseCase>();
         services.AddScoped<SupportTicketViewUseCase>();
         services.AddScoped<PublishResolutionUseCase>();
-        services.AddScoped<NotifyResolutionUseCase>();
+        services.AddScoped<NotifyRequesterUseCase>();
         return services;
     }
 }
