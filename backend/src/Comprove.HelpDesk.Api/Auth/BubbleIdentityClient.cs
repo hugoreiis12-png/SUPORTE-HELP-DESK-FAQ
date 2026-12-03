@@ -63,11 +63,31 @@ public sealed partial class BubbleIdentityClient(HttpClient http, IOptions<Bubbl
         return response.IsSuccessStatusCode;
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, CancellationToken cancellationToken)
+    // Grava nome e celular no cadastro do usuário do Bubble. False: o usuário não existe mais.
+    public async Task<bool> UpdateProfileAsync(string userId, string name, string phone, CancellationToken cancellationToken)
+    {
+        if (!BubbleId().IsMatch(userId)) return false;
+        try
+        {
+            using var response = await SendAsync(
+                HttpMethod.Patch, $"obj/user/{userId}", cancellationToken, new ProfileUpdate(name, phone));
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return false;
+            response.EnsureSuccessStatusCode();
+            return true;
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new BubbleUnavailableException(ex);
+        }
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(
+        HttpMethod method, string path, CancellationToken cancellationToken, object? body = null)
     {
         var baseUrl = new Uri(_options.DataApiUrl.TrimEnd('/') + "/");
         using var request = new HttpRequestMessage(method, new Uri(baseUrl, path));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiToken);
+        if (body is not null) request.Content = JsonContent.Create(body);
         return await http.SendAsync(request, cancellationToken);
     }
 
@@ -85,6 +105,10 @@ public sealed partial class BubbleIdentityClient(HttpClient http, IOptions<Bubbl
         [property: JsonPropertyName("Telefone")] string? Phone,
         [property: JsonPropertyName("permissões")] string[]? Permissions,
         [property: JsonPropertyName("authentication")] AuthenticationRecord? Authentication);
+
+    private sealed record ProfileUpdate(
+        [property: JsonPropertyName("Nome")] string Name,
+        [property: JsonPropertyName("Telefone")] string Phone);
 
     private sealed record AuthenticationRecord([property: JsonPropertyName("email")] EmailRecord? Email);
 

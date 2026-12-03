@@ -48,7 +48,8 @@ public sealed class SupportTicketsController(
             ticketId,
             request.ResolutionSummary,
             FrontendFaqStatusMapper.Parse(request.FaqStatus),
-            request.IdempotencyKey);
+            request.IdempotencyKey,
+            string.IsNullOrWhiteSpace(request.ResolutionAttachmentId) ? null : request.ResolutionAttachmentId.Trim());
         await publishResolution.ExecuteAsync(Context, command, ct);
         return Ok(SupportTicketMapper.ToResponse(await views.GetAsync(Context, ticketId, ct)));
     }

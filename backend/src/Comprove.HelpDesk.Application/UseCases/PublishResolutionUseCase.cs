@@ -12,7 +12,8 @@ public sealed record PublishResolutionCommand(
     string TicketId,
     string Summary,
     FaqResolutionStatus FaqStatus,
-    string IdempotencyKey);
+    string IdempotencyKey,
+    string? ResolutionAttachmentId = null);
 
 // "Resolver e sincronizar": chamado, mensagem, histórico, outbox e FAQ numa única transação, idempotente pela chave.
 public sealed class PublishResolutionUseCase(
@@ -23,7 +24,8 @@ public sealed class PublishResolutionUseCase(
     IOutboxRepository outbox,
     ITransactionRunner transactions,
     IClock clock,
-    ITicketNotifier notifier)
+    ITicketNotifier notifier,
+    IAttachmentRepository attachments)
 {
     private const string ReopenReason = "Resolução oficial revisada pelo suporte.";
 
@@ -40,6 +42,7 @@ public sealed class PublishResolutionUseCase(
             return faq;
         }
 
+        await EnsureImageBelongsAsync(context, command, ct);
         var published = await PublishAsync(context, ticket, faq, command, ct);
         await notifier.NotifyAsync(context.TenantId, command.TicketId, ticket.Snapshot().Status.ToString(), ct);
         return published;
@@ -51,7 +54,7 @@ public sealed class PublishResolutionUseCase(
         var now = clock.UtcNow;
         ticket.RegisterActivity(now);
         var changes = MoveTicket(ticket, command.FaqStatus, now);
-        var published = faq.WithResolution(command.FaqStatus, command.Summary, now);
+        var published = faq.WithResolution(command.FaqStatus, command.Summary, now, command.ResolutionAttachmentId);
 
         await transactions.RunAsync(async token =>
         {
@@ -62,6 +65,23 @@ public sealed class PublishResolutionUseCase(
         }, ct);
 
         return published;
+    }
+
+    // A imagem precisa ser um anexo de imagem deste mesmo chamado e tenant.
+    private async Task EnsureImageBelongsAsync(RequestContext context, PublishResolutionCommand command, CancellationToken ct)
+    {
+        if (command.ResolutionAttachmentId is null)
+        {
+            return;
+        }
+
+        var attachment = await attachments.FindByIdAsync(context.TenantId, command.ResolutionAttachmentId, ct);
+        if (attachment is null
+            || attachment.TicketId != command.TicketId
+            || !AttachmentContentTypes.IsAllowed(attachment.ContentType))
+        {
+            throw new DomainRuleViolationException("Imagem da resolução inválida para este chamado.");
+        }
     }
 
     private static void EnsureValid(PublishResolutionCommand command)

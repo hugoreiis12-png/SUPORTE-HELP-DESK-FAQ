@@ -8,7 +8,7 @@ Erros vêm como `ProblemDetails` com `correlation_id`: 422 regra de negócio, 40
 | # | Método e rota | Quem | Para que serve | Tela |
 |---|---|---|---|---|
 | 1 | `GET /me` | todos | Identidade do token (nome, e-mail, unidade, `isSupportAgent`) | ambas |
-| 2 | `GET /faqs?status&search&cursor&pageSize` | todos | Lista paginada de FAQs, já com `upvotedByMe` e `image` | FAQ |
+| 2 | `GET /faqs?status&search&cursor&pageSize` | todos | Lista paginada de FAQs, já com `upvotedByMe`, `image` e `resolutionImage`. `search` casa título, descrição, código do FAQ e código do chamado | FAQ |
 | 3 | `GET /faqs/{faqId}` | todos | Um FAQ | FAQ |
 | 4 | `POST /faqs` | todos | Registra a dúvida: **cria o FAQ e abre o chamado vinculado** (idempotente por `idempotencyKey`) | FAQ |
 | 5 | `POST /faqs/{faqId}/upvote` | todos | Alterna "também tenho essa dúvida"; devolve `{askCount, upvoted}` | FAQ |
@@ -18,7 +18,8 @@ Erros vêm como `ProblemDetails` com `correlation_id`: 422 regra de negócio, 40
 | 9 | `GET /support/tickets/{ticketId}` | agente | Um chamado no mesmo formato | Help Desk |
 | 10 | `POST /tickets/{ticketId}/messages` | agente | Resposta pública ou nota interna (`visibility`: `Public`/`Internal`) | Help Desk |
 | 11 | `POST /tickets/{ticketId}/transitions` | agente | Muda o status (`targetStatus`: `Em Atendimento`, `Aguardando Solicitante`, `Resolvido`) | Help Desk |
-| 12 | `POST /support/tickets/{ticketId}/resolution` | agente | "Resolver e sincronizar": move o chamado, grava a resolução oficial no FAQ e registra no histórico | Help Desk |
+| 12 | `POST /support/tickets/{ticketId}/resolution` | agente | "Resolver e sincronizar": move o chamado, grava a resolução oficial no FAQ (com imagem opcional) e registra no histórico | Help Desk |
+| 13 | `PUT /me/profile` | todos | Corrige nome e celular no cadastro do Bubble; grava também nos chamados e FAQs já abertos; devolve token novo `{ token, expiresInSeconds }` | FAQ e Help Desk |
 
 Já existiam e continuam: `POST/GET /tickets`, `GET /tickets/{id}`, `PATCH /tickets/{id}/meta`, `POST /tickets/{id}/resolve`, `GET /health`.
 O front **não** abre chamado direto: chamado nasce do FAQ (rota 4).
@@ -29,7 +30,8 @@ O front **não** abre chamado direto: chamado nasce do FAQ (rota 4).
   `problemField` e `bugType` são listas fechadas (`Domain/Rules/FaqTaxonomy.cs`). A severidade é calculada no servidor (ADR-012); `POST /tickets` também exige `urgency`.
 - `POST /tickets/{id}/transitions`: `{ targetStatus, reason? }`. "Novo" não é destino manual. Reabrir exige `reason` (o front já envia).
 - `POST /tickets/{id}/attachments`: só `image/png`, `image/jpeg`, `image/webp` e `image/gif` (422 para o resto). O `PUT` maior que o `sizeBytes` declarado volta 413.
-- `POST /support/tickets/{id}/resolution`: `{ resolutionSummary, faqStatus: Resolvido|Solução de Contorno|Em Análise|Pendente, idempotencyKey }`.
+- `POST /support/tickets/{id}/resolution`: `{ resolutionSummary, faqStatus: Resolvido|Solução de Contorno|Em Análise|Pendente, idempotencyKey, resolutionAttachmentId? }`. A imagem é um anexo do próprio chamado (`POST /tickets/{id}/attachments`, já enviado); ela substitui a anterior da resolução e aparece como `resolutionImage` no FAQ. Republicar sem imagem remove a imagem anterior.
+- `PUT /me/profile`: `{ name, phone }`. Nome de 3 a 120 caracteres; celular com DDD (10 ou 11 dígitos, com ou sem 55). Grava no Bubble (`Nome`, `Telefone`) e devolve um token novo: o front precisa trocar o token em uso.
 
 ### Visibilidade da severidade
 

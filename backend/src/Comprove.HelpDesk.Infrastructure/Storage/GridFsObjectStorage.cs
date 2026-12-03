@@ -68,5 +68,5 @@ public sealed class GridFsObjectStorage : IObjectStorage
         var query = $"key={Uri.EscapeDataString(objectKey)}&exp={expiresAt.ToUnixTimeSeconds()}&sig={signature}";
         return new Uri(_publicBase, $"{path}?{query}");
     }
-    
+   
 }

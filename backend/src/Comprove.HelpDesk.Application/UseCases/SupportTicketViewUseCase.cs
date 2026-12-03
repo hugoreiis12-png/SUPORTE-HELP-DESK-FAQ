@@ -36,7 +36,8 @@ public sealed class SupportTicketViewUseCase(
     {
         var ids = tickets.Select(t => t.Snapshot().Id).ToArray();
         var faqByTicket = await faqs.FindByTicketIdsAsync(context.TenantId, ids, ct);
-        var imageByTicket = await images.ForTicketsAsync(context.TenantId, ids, ct);
+        var resolutionIds = faqByTicket.Values.Select(f => f.ResolutionAttachmentId).OfType<string>().ToArray();
+        var imageByTicket = await images.ForTicketsAsync(context.TenantId, ids, ct, resolutionIds);
         var messagesByTicket = (await messages.ListAllByTicketIdsAsync(context.TenantId, ids, ct))
             .ToLookup(m => m.TicketId);
 

@@ -39,6 +39,25 @@ public sealed class AttachmentRepository(MongoContext mongo, MongoSessionContext
         return documents.Select(ToDomain).ToList();
     }
 
+    public async Task<TicketAttachment?> FindByIdAsync(TenantId tenant, string attachmentId, CancellationToken ct)
+    {
+        var filter = Builders<AttachmentDocument>.Filter.Where(d => d.Id == attachmentId && d.TenantId == tenant.Value);
+        var document = await Attachments.Find(filter).FirstOrDefaultAsync(ct);
+        return document is null ? null : ToDomain(document);
+    }
+
+    public async Task<IReadOnlyList<TicketAttachment>> ListByIdsAsync(
+        TenantId tenant,
+        IReadOnlyCollection<string> attachmentIds,
+        CancellationToken ct)
+    {
+        var filter = Builders<AttachmentDocument>.Filter.And(
+            Builders<AttachmentDocument>.Filter.Eq(d => d.TenantId, tenant.Value),
+            Builders<AttachmentDocument>.Filter.In(d => d.Id, attachmentIds));
+        var documents = await Attachments.Find(filter).ToListAsync(ct);
+        return documents.Select(ToDomain).ToList();
+    }
+
     // O último segmento da chave é o _id do anexo: a busca usa o índice do _id.
     public async Task<TicketAttachment?> FindByObjectKeyAsync(string objectKey, CancellationToken ct)
     {

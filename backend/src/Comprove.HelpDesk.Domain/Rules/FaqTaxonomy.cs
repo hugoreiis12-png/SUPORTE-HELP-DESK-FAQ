@@ -15,6 +15,11 @@ public static class FaqTaxonomy
         "App Mobile Offline",
         "Cadastro & Permissões",
         "Importação Excel / Planilhas",
+        "Faturamento & Financeiro",
+        "Estoque & Produtos",
+        "Notificações & WhatsApp",
+        "Relatórios & Painéis",
+        "Outro / Não sei classificar",
     };
 
     public static readonly IReadOnlySet<string> BugTypes = new HashSet<string>(StringComparer.Ordinal)
@@ -26,6 +31,12 @@ public static class FaqTaxonomy
         "Erro de Permissão / Acesso",
         "Falha em Planilha / NF-e",
         "Dúvida Operacional",
+        "Erro ao Salvar / Gravar Dados",
+        "Falha de Notificação / WhatsApp",
+        "Erro de Login / Autenticação",
+        "Falha de Impressão / Exportação",
+        "Dado Ausente ou Duplicado",
+        "Outro (descrever no detalhe)",
     };
 
     public static void EnsureKnown(string problemField, string bugType)

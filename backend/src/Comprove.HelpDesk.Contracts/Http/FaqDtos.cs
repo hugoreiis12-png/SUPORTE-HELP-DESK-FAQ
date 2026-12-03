@@ -38,6 +38,7 @@ public sealed record FaqResponse(
     string TicketCode,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    AttachmentLinkResponse? Image);
+    AttachmentLinkResponse? Image,
+    AttachmentLinkResponse? ResolutionImage = null);
 
 public sealed record UpvoteResponse(int AskCount, bool Upvoted);

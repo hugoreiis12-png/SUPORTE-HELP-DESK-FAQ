@@ -29,7 +29,8 @@ public sealed record Faq(
     int AskCount,
     FaqRequester Requester,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    string? ResolutionAttachmentId = null)
 {
     public const int MaxFieldLength = 120;
     public const int MaxResolutionLength = 4000;
@@ -79,14 +80,21 @@ public sealed record Faq(
     public Faq WithStatus(FaqResolutionStatus status, DateTimeOffset now) =>
         this with { ResolutionStatus = status, UpdatedAt = now };
 
-    public Faq WithResolution(FaqResolutionStatus status, string text, DateTimeOffset now)
+    // A imagem da resolução é opcional; publicar de novo sem imagem remove a anterior.
+    public Faq WithResolution(FaqResolutionStatus status, string text, DateTimeOffset now, string? resolutionAttachmentId = null)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Trim().Length > MaxResolutionLength)
         {
             throw new DomainRuleViolationException($"Resolução obrigatória com até {MaxResolutionLength} caracteres.");
         }
 
-        return this with { ResolutionStatus = status, ResolutionText = text.Trim(), UpdatedAt = now };
+        return this with
+        {
+            ResolutionStatus = status,
+            ResolutionText = text.Trim(),
+            ResolutionAttachmentId = resolutionAttachmentId,
+            UpdatedAt = now,
+        };
     }
 
     private static void EnsureField(string value, string label)

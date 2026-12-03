@@ -1,6 +1,11 @@
 namespace Comprove.HelpDesk.Contracts.Http;
 
-public sealed record PublishResolutionRequest(string ResolutionSummary, string FaqStatus, string IdempotencyKey);
+// resolutionAttachmentId: imagem opcional já enviada ao chamado (POST /tickets/{id}/attachments).
+public sealed record PublishResolutionRequest(
+    string ResolutionSummary,
+    string FaqStatus,
+    string IdempotencyKey,
+    string? ResolutionAttachmentId = null);
 
 // authorRole: solicitante | suporte | sistema (vocabulário do front).
 public sealed record SupportMessageResponse(
@@ -46,4 +51,5 @@ public sealed record MeResponse(
     string? Email,
     string? Unit,
     IReadOnlyList<string> Roles,
-    bool IsSupportAgent);
+    bool IsSupportAgent,
+    string? Phone);

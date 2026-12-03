@@ -46,9 +46,14 @@ public sealed class FaqReadUseCase(IFaqRepository faqs, AttachmentLinkResolver i
     private async Task<IReadOnlyList<FaqView>> ToViewsAsync(RequestContext context, IReadOnlyList<Faq> items, CancellationToken ct)
     {
         var upvoted = await faqs.UpvotedIdsAsync(context.TenantId, context.ActorId, items.Select(f => f.Id).ToArray(), ct);
-        var links = await images.ForTicketsAsync(context.TenantId, items.Select(f => f.TicketId).ToArray(), ct);
+        var resolutionIds = items.Select(f => f.ResolutionAttachmentId).OfType<string>().ToArray();
+        var resolutions = await images.ForResolutionsAsync(context.TenantId, resolutionIds, ct);
+        var links = await images.ForTicketsAsync(context.TenantId, items.Select(f => f.TicketId).ToArray(), ct, resolutionIds);
         return items
-            .Select(f => new FaqView(f, upvoted.Contains(f.Id), links.GetValueOrDefault(f.TicketId)))
+            .Select(f => new FaqView(f, upvoted.Contains(f.Id), links.GetValueOrDefault(f.TicketId), ResolutionOf(f, resolutions)))
             .ToList();
     }
+
+    private static AttachmentLink? ResolutionOf(Faq faq, IReadOnlyDictionary<string, AttachmentLink> resolutions) =>
+        faq.ResolutionAttachmentId is { } id && resolutions.TryGetValue(id, out var link) ? link : null;
 }

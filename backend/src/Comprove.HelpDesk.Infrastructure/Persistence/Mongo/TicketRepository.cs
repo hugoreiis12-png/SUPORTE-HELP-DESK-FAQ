@@ -59,6 +59,14 @@ public sealed class TicketRepository(MongoContext mongo, MongoSessionContext ses
         }
     }
 
+    public Task UpdateRequesterProfileAsync(TenantId tenant, string requesterExternalUserId, RequesterProfile profile, CancellationToken ct) =>
+        Tickets.UpdateManyAsync(
+            Builders<TicketDocument>.Filter.Where(d => d.TenantId == tenant.Value && d.Requester.ExternalUserId == requesterExternalUserId),
+            Builders<TicketDocument>.Update
+                .Set(d => d.Requester.Name, profile.Name)
+                .Set(d => d.Requester.Phone, profile.Phone),
+            cancellationToken: ct);
+
     public async Task<TicketPage> ListAsync(TicketQuery query, CancellationToken ct)
     {
         var filter = BuildFilter(query);

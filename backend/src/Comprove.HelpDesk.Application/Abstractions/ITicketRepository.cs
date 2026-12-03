@@ -18,4 +18,7 @@ public interface ITicketRepository
     Task UpdateAsync(Ticket ticket, long expectedVersion, CancellationToken ct);
 
     Task<TicketPage> ListAsync(TicketQuery query, CancellationToken ct);
+
+    // Nome e celular do solicitante nos chamados dele: o disparo de WhatsApp usa esse snapshot.
+    Task UpdateRequesterProfileAsync(TenantId tenant, string requesterExternalUserId, RequesterProfile profile, CancellationToken ct);
 }

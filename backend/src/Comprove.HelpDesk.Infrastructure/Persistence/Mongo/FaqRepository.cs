@@ -62,8 +62,16 @@ public sealed class FaqRepository(MongoContext mongo, MongoSessionContext sessio
             Builders<FaqDocument>.Update
                 .Set(d => d.ResolutionStatus, faq.ResolutionStatus)
                 .Set(d => d.ResolutionText, faq.ResolutionText)
+                .Set(d => d.ResolutionAttachmentId, faq.ResolutionAttachmentId)
                 .Set(d => d.UpdatedAt, faq.UpdatedAt),
             ct);
+
+    // Mantém o nome exibido nos FAQs do solicitante igual ao cadastro.
+    public Task UpdateRequesterNameAsync(TenantId tenant, string requesterExternalUserId, string name, CancellationToken ct) =>
+        Faqs.UpdateManyAsync(
+            Builders<FaqDocument>.Filter.Where(d => d.TenantId == tenant.Value && d.RequesterExternalUserId == requesterExternalUserId),
+            Builders<FaqDocument>.Update.Set(d => d.RequesterName, name),
+            cancellationToken: ct);
 
     public Task UpdateStatusByTicketAsync(TenantId tenant, string ticketId, FaqResolutionStatus status, DateTimeOffset now, CancellationToken ct) =>
         Faqs.UpdateInSessionAsync(
@@ -153,6 +161,7 @@ public sealed class FaqRepository(MongoContext mongo, MongoSessionContext sessio
     }
 
     // Busca textual simples e segura: o termo é escapado, nunca interpretado como regex.
+    // Cobre título, descrição, código do FAQ (FAQ-NN) e código do chamado (protocolo).
     private static FilterDefinition<FaqDocument> SearchFilter(string search)
     {
         var builder = Builders<FaqDocument>.Filter;
@@ -160,6 +169,7 @@ public sealed class FaqRepository(MongoContext mongo, MongoSessionContext sessio
         return builder.Or(
             builder.Regex(d => d.Title, pattern),
             builder.Regex(d => d.ProblemDescription, pattern),
-            builder.Regex(d => d.Code, pattern));
+            builder.Regex(d => d.Code, pattern),
+            builder.Regex(d => d.TicketCode, pattern));
     }
 }

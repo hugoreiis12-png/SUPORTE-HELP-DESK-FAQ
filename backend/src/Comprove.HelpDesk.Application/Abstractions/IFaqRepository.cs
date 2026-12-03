@@ -22,6 +22,9 @@ public interface IFaqRepository
     // Grava só status e texto da resolução: votos simultâneos não são sobrescritos.
     Task UpdateResolutionAsync(Faq faq, CancellationToken ct);
 
+    // Atualiza o nome do solicitante nos FAQs dele (cadastro corrigido no perfil).
+    Task UpdateRequesterNameAsync(TenantId tenant, string requesterExternalUserId, string name, CancellationToken ct);
+
     Task UpdateStatusByTicketAsync(TenantId tenant, string ticketId, FaqResolutionStatus status, DateTimeOffset now, CancellationToken ct);
 
     Task<Page<Faq>> ListAsync(FaqQuery query, CancellationToken ct);

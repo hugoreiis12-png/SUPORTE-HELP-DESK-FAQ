@@ -70,6 +70,18 @@ public sealed class FaqTests
         Assert.Throws<DomainRuleViolationException>(() => faq.WithResolution(FaqResolutionStatus.Resolvido, "   ", Now));
     }
 
+    [Fact]
+    public void WithResolution_keeps_the_resolution_image_until_it_is_published_again_without_one()
+    {
+        var faq = OpenFaq(OpenTicket(ImpactLevel.Medio, ScopeLevel.Medio, FrequencyLevel.Media), Draft());
+
+        var withImage = faq.WithResolution(FaqResolutionStatus.Resolvido, "Reinstale o driver", Now, "anexo-1");
+        var republished = withImage.WithResolution(FaqResolutionStatus.Resolvido, "Reinstale o driver", Now.AddHours(1));
+
+        Assert.Equal("anexo-1", withImage.ResolutionAttachmentId);
+        Assert.Null(republished.ResolutionAttachmentId);
+    }
+
     [Theory]
     [InlineData(TicketStatus.Recebido, FaqResolutionStatus.Pendente)]
     [InlineData(TicketStatus.EmTriagem, FaqResolutionStatus.Pendente)]

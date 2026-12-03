@@ -50,6 +50,10 @@ public sealed class FaqDocument
     [BsonElement("resolution_text")]
     public string ResolutionText { get; set; } = string.Empty;
 
+    [BsonElement("resolution_attachment_id")]
+    [BsonIgnoreIfNull]
+    public string? ResolutionAttachmentId { get; set; }
+
     [BsonElement("severity")]
     [BsonRepresentation(BsonType.String)]
     public Severity Severity { get; set; }
@@ -107,6 +111,7 @@ public sealed class FaqDocument
         BugSubType = faq.Draft.BugSubType,
         ResolutionStatus = faq.ResolutionStatus,
         ResolutionText = faq.ResolutionText,
+        ResolutionAttachmentId = faq.ResolutionAttachmentId,
         Severity = faq.Severity,
         Impact = faq.Impact,
         Scope = faq.Scope,
@@ -140,7 +145,8 @@ public sealed class FaqDocument
         AskCount,
         new FaqRequester(RequesterExternalUserId, RequesterName, RequesterEmail, RequesterUnit),
         CreatedAt,
-        UpdatedAt);
+        UpdatedAt,
+        ResolutionAttachmentId);
 }
 
 // faq_upvotes: _id composto (tenant:faq:usuário) garante um voto por usuário.

@@ -18,7 +18,7 @@ public sealed record FaqUpvote(int AskCount, bool Upvoted);
 // Link temporário (assinado) para o anexo de imagem do chamado.
 public sealed record AttachmentLink(string AttachmentId, string ContentType, Uri Url);
 
-public sealed record FaqView(Faq Faq, bool UpvotedByMe, AttachmentLink? Image);
+public sealed record FaqView(Faq Faq, bool UpvotedByMe, AttachmentLink? Image, AttachmentLink? ResolutionImage = null);
 
 public sealed record SupportTicketView(
     Ticket Ticket,
