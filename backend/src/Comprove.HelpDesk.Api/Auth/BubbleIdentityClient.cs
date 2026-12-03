@@ -8,7 +8,7 @@ namespace Comprove.HelpDesk.Api.Auth;
 
 public sealed record BubbleIdentity(string UserId, string? Name, string? Email, string? Phone, bool IsAdmin);
 
-// A identidade vem do "Created By", que só o servidor do Bubble preenche; nada enviado pela página é confiado.
+// O login do Comprove é da empresa (User); a pessoa é o cadastro que a página grava na sessão, a partir do param cpf.
 public sealed partial class BubbleIdentityClient(HttpClient http, IOptions<BubbleSessionOptions> options, TimeProvider time)
 {
     private readonly BubbleSessionOptions _options = options.Value;
@@ -37,12 +37,15 @@ public sealed partial class BubbleIdentityClient(HttpClient http, IOptions<Bubbl
         // Uso único e sem acúmulo: apaga antes de validar, inclusive a sessão de visitante (no_user).
         if (!await DeleteAsync(path, cancellationToken)) return null;
         if (session.CreatedBy is not { } userId || !BubbleId().IsMatch(userId) || IsStale(session.CreatedDate)) return null;
+        if (session.PersonId is not { } personId || !BubbleId().IsMatch(personId)) return null;
 
         var user = await GetAsync<UserRecord>($"obj/user/{userId}", cancellationToken);
         // Visitante anônimo do Bubble não tem e-mail: não vira usuário da API.
         if (user?.Authentication?.Email?.Address is not { Length: > 0 }) return null;
-        var isAdmin = user.Permissions?.Contains(_options.AdminPermission) ?? false;
-        return new BubbleIdentity(userId, user.Name, user.Authentication?.Email?.Address, user.Phone, isAdmin);
+        var person = await GetAsync<PersonRecord>($"obj/{_options.PersonType}/{personId}", cancellationToken);
+        if (person?.Active is not true) return null;
+        var isAdmin = person.Permission == _options.AdminPermission;
+        return new BubbleIdentity(personId, person.Name, person.Email, person.Phone, isAdmin);
     }
 
     private bool IsStale(DateTimeOffset createdDate) =>
@@ -63,14 +66,14 @@ public sealed partial class BubbleIdentityClient(HttpClient http, IOptions<Bubbl
         return response.IsSuccessStatusCode;
     }
 
-    // Grava nome e celular no cadastro do usuário do Bubble. False: o usuário não existe mais.
-    public async Task<bool> UpdateProfileAsync(string userId, string name, string phone, CancellationToken cancellationToken)
+    // Grava nome e celular no cadastro da pessoa (nunca no User da empresa). False: o cadastro não existe mais.
+    public async Task<bool> UpdateProfileAsync(string personId, string name, string phone, CancellationToken cancellationToken)
     {
-        if (!BubbleId().IsMatch(userId)) return false;
+        if (!BubbleId().IsMatch(personId)) return false;
         try
         {
             using var response = await SendAsync(
-                HttpMethod.Patch, $"obj/user/{userId}", cancellationToken, new ProfileUpdate(name, phone));
+                HttpMethod.Patch, $"obj/{_options.PersonType}/{personId}", cancellationToken, new ProfileUpdate(name, phone));
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return false;
             response.EnsureSuccessStatusCode();
             return true;
@@ -98,17 +101,22 @@ public sealed partial class BubbleIdentityClient(HttpClient http, IOptions<Bubbl
 
     private sealed record SessionRecord(
         [property: JsonPropertyName("Created By")] string? CreatedBy,
-        [property: JsonPropertyName("Created Date")] DateTimeOffset CreatedDate);
+        [property: JsonPropertyName("Created Date")] DateTimeOffset CreatedDate,
+        [property: JsonPropertyName("usuario")] string? PersonId);
 
     private sealed record UserRecord(
-        [property: JsonPropertyName("Nome")] string? Name,
-        [property: JsonPropertyName("Telefone")] string? Phone,
-        [property: JsonPropertyName("permissões")] string[]? Permissions,
         [property: JsonPropertyName("authentication")] AuthenticationRecord? Authentication);
+
+    private sealed record PersonRecord(
+        [property: JsonPropertyName("Nome")] string? Name,
+        [property: JsonPropertyName("email")] string? Email,
+        [property: JsonPropertyName("telefone")] string? Phone,
+        [property: JsonPropertyName("permissão")] string? Permission,
+        [property: JsonPropertyName("ativo")] bool? Active);
 
     private sealed record ProfileUpdate(
         [property: JsonPropertyName("Nome")] string Name,
-        [property: JsonPropertyName("Telefone")] string Phone);
+        [property: JsonPropertyName("telefone")] string Phone);
 
     private sealed record AuthenticationRecord([property: JsonPropertyName("email")] EmailRecord? Email);
 

@@ -31,7 +31,7 @@ O front **não** abre chamado direto: chamado nasce do FAQ (rota 4).
 - `POST /tickets/{id}/transitions`: `{ targetStatus, reason? }`. "Novo" não é destino manual. Reabrir exige `reason` (o front já envia).
 - `POST /tickets/{id}/attachments`: só `image/png`, `image/jpeg`, `image/webp` e `image/gif` (422 para o resto). O `PUT` maior que o `sizeBytes` declarado volta 413.
 - `POST /support/tickets/{id}/resolution`: `{ resolutionSummary, faqStatus: Resolvido|Solução de Contorno|Em Análise|Pendente, idempotencyKey, resolutionAttachmentId? }`. A imagem é um anexo do próprio chamado (`POST /tickets/{id}/attachments`, já enviado); ela substitui a anterior da resolução e aparece como `resolutionImage` no FAQ. Republicar sem imagem remove a imagem anterior.
-- `PUT /me/profile`: `{ name, phone }`. Nome de 3 a 120 caracteres; celular com DDD (10 ou 11 dígitos, com ou sem 55). Grava no Bubble (`Nome`, `Telefone`) e devolve um token novo: o front precisa trocar o token em uso.
+- `PUT /me/profile`: `{ name, phone }`. Nome de 3 a 120 caracteres; celular com DDD (10 ou 11 dígitos, com ou sem 55). Grava no cadastro da pessoa no Bubble (`cadastro de parceiros e usuários`: `Nome`, `telefone`), nunca no User da empresa, e devolve um token novo: o front precisa trocar o token em uso.
 
 ### Visibilidade da severidade
 
