@@ -49,7 +49,7 @@ Corpo `{ "sessionId": "<unique id do HelpDeskSessao>" }`; resposta `{ "token": "
 1. A API lê o registro pela Data API do Bubble e identifica o usuário pelo `Created By`, que só o servidor do Bubble preenche.
 2. Apaga o registro (uso único) e recusa os criados há mais de 60 s.
 3. Recusa criador sem e-mail (visitante anônimo).
-4. `support_agent` só para quem tem a permissão `Administrador`.
+4. `support_agent` só para quem tem a permissão `Administrador` **e** o `_id` do cadastro em `BUBBLE_SUPPORT_AGENT_IDS`. Sem a variável, ninguém recebe o papel.
 
 `401`: sessão inválida, usada, vencida ou anônima. `404`: troca desligada (`BubbleSession:DataApiUrl` ou `BubbleSession:ApiToken` vazios).
 

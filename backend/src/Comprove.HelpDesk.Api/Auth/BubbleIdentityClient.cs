@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Comprove.HelpDesk.Api.Auth;
 
-public sealed record BubbleIdentity(string UserId, string? Name, string? Email, string? Phone, bool IsAdmin);
+public sealed record BubbleIdentity(string UserId, string? Name, string? Email, string? Phone, bool IsSupportAgent);
 
 // O login do Comprove é da empresa (User); a pessoa é o cadastro que a página grava na sessão, a partir do param cpf.
 public sealed partial class BubbleIdentityClient(HttpClient http, IOptions<BubbleSessionOptions> options, TimeProvider time)
@@ -44,8 +44,8 @@ public sealed partial class BubbleIdentityClient(HttpClient http, IOptions<Bubbl
         if (user?.Authentication?.Email?.Address is not { Length: > 0 }) return null;
         var person = await GetAsync<PersonRecord>($"obj/{_options.PersonType}/{personId}", cancellationToken);
         if (person?.Active is not true) return null;
-        var isAdmin = person.Permission == _options.AdminPermission;
-        return new BubbleIdentity(personId, person.Name, person.Email, person.Phone, isAdmin);
+        var isSupportAgent = _options.GrantsSupportAgent(personId, person.Permission);
+        return new BubbleIdentity(personId, person.Name, person.Email, person.Phone, isSupportAgent);
     }
 
     private bool IsStale(DateTimeOffset createdDate) =>

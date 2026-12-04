@@ -66,6 +66,7 @@ Referência: 63 unitários e 68 de integração passando. Não use `:` no caminh
 | `BUBBLE_DATA_API_URL` | `https://comprover.bubbleapps.io/api/1.1` (**sem** `version-test`) |
 | `BUBBLE_DATA_API_TOKEN` | Token da aba API do Bubble. Acesso amplo: só no servidor. Prefira um token exclusivo desta API |
 | `BUBBLE_TENANT_ID` | `comprover` |
+| `BUBBLE_SUPPORT_AGENT_IDS` | `_id` do cadastro de quem atende o Help Desk, do Bubble de **produção** (vírgula para mais de um). Vazio: ninguém acessa |
 | `OPENWA_ENABLED` | `false` até o passo 7 |
 
 5. Crie ou atualize a stack no Portainer (seção 3 do `deploy/README.md`) e configure o HTTPS (seção 4).

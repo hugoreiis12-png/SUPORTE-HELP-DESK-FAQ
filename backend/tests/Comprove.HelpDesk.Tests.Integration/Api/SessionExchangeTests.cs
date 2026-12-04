@@ -24,14 +24,24 @@ public sealed class SessionExchangeTests(HelpDeskApiFactory factory) : IClassFix
     {
         using var client = CreateClient(new FakeBubble(permission, DateTimeOffset.UtcNow));
 
-        var response = await client.PostAsJsonAsync("/api/v1/auth/session", new SessionTokenRequest(SessionId));
-        var body = await response.Content.ReadFromJsonAsync<SessionTokenResponse>();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body!.Token);
-        var me = await client.GetFromJsonAsync<MeResponse>("/api/v1/me");
+        var me = await ExchangeAndReadMeAsync(client);
 
-        Assert.Equal(PersonId, me!.UserId);
+        Assert.Equal(PersonId, me.UserId);
         Assert.Equal("Pessoa Teste", me.Name);
         Assert.Equal(isAgent, me.IsSupportAgent);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("1700000000000x999999999999999999")]
+    public async Task Administrator_outside_the_support_list_gets_no_help_desk(string supportAgentIds)
+    {
+        using var client = CreateClient(new FakeBubble("Administrador", DateTimeOffset.UtcNow), supportAgentIds);
+
+        var me = await ExchangeAndReadMeAsync(client);
+
+        Assert.Equal(PersonId, me.UserId);
+        Assert.False(me.IsSupportAgent);
     }
 
     [Theory]
@@ -128,10 +138,19 @@ public sealed class SessionExchangeTests(HelpDeskApiFactory factory) : IClassFix
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
-    private HttpClient CreateClient(HttpMessageHandler bubble) => factory.WithWebHostBuilder(builder =>
+    private static async Task<MeResponse> ExchangeAndReadMeAsync(HttpClient client)
+    {
+        var response = await client.PostAsJsonAsync("/api/v1/auth/session", new SessionTokenRequest(SessionId));
+        var body = await response.Content.ReadFromJsonAsync<SessionTokenResponse>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body!.Token);
+        return (await client.GetFromJsonAsync<MeResponse>("/api/v1/me"))!;
+    }
+
+    private HttpClient CreateClient(HttpMessageHandler bubble, string supportAgentIds = PersonId) => factory.WithWebHostBuilder(builder =>
     {
         builder.UseSetting("BubbleSession:DataApiUrl", "https://bubble.test/api/1.1");
         builder.UseSetting("BubbleSession:ApiToken", "tests-only-token");
+        builder.UseSetting("BubbleSession:SupportAgentIds", supportAgentIds);
         builder.ConfigureTestServices(services => services.AddHttpClient<BubbleIdentityClient>()
             .ConfigurePrimaryHttpMessageHandler(() => bubble));
     }).CreateClient();

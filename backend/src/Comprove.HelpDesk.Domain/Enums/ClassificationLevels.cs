@@ -1,30 +1,23 @@
 namespace Comprove.HelpDesk.Domain.Enums;
 
-// Pontuação das quatro perguntas de triagem (ADR-012). O valor do enum é o peso.
-public enum ScopeLevel
-{
-    Alto = 25,
-    Medio = 15,
-    Baixo = 5
-}
-
+// Pontuação da classificação determinística (ADR-007). O valor do enum é o peso.
 public enum ImpactLevel
 {
-    Alto = 25,
-    Medio = 15,
-    Baixo = 5
+    Alto = 3,
+    Medio = 2,
+    Baixo = 1
+}
+
+public enum ScopeLevel
+{
+    Alto = 3,
+    Medio = 2,
+    Baixo = 1
 }
 
 public enum FrequencyLevel
 {
-    Alta = 25,
-    Media = 15,
-    Baixa = 5
-}
-
-public enum UrgencyLevel
-{
-    Alta = 25,
-    Media = 15,
-    Baixa = 5
+    Alta = 2,
+    Media = 1,
+    Baixa = 0
 }

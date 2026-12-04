@@ -10,6 +10,5 @@ public enum TicketChangeType
     Resolved,
     MetaUpdated,
     MessageAdded,
-    AttachmentAdded,
-    RequesterNotified
+    AttachmentAdded
 }

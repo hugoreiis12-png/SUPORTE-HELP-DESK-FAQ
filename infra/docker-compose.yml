@@ -1,5 +1,5 @@
-# Infra local do Help Desk: MongoDB (replica set rs0), RabbitMQ e Redis opcional.
-# Replica set é inicializada por New-HelpDeskInfra.ps1 (mongo-init.js), não pelo initdb.
+# Serviços de infraestrutura para o HelDesk 
+
 
 services:
   mongo:
@@ -10,7 +10,7 @@ services:
       - "27017:27017"
     volumes:
       - helpdesk_mongo_data:/data/db
-      - ./mongo-init.js:/scripts/mongo-init.js:ro
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 5s

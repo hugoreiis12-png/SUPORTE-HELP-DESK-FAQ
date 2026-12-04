@@ -24,7 +24,7 @@ public sealed class SessionTokenIssuer(
             ["name"] = identity.Name ?? string.Empty,
             ["email"] = identity.Email ?? string.Empty,
             ["phone"] = identity.Phone ?? string.Empty,
-            ["roles"] = identity.IsAdmin ? new[] { RequestContext.SupportAgentRole } : [],
+            ["roles"] = identity.IsSupportAgent ? new[] { RequestContext.SupportAgentRole } : [],
             ["jti"] = Guid.NewGuid().ToString("N"),
         };
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor

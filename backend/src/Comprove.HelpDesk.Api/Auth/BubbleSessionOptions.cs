@@ -13,5 +13,12 @@ public sealed class BubbleSessionOptions
     public string AdminPermission { get; set; } = "Administrador";
     public int MaxAgeSeconds { get; set; } = 60;
 
+    // _id dos cadastros que atendem o Help Desk, separados por vírgula. Vazio: ninguém recebe o papel.
+    public string SupportAgentIds { get; set; } = string.Empty;
+
     public bool IsConfigured => DataApiUrl.Length > 0 && ApiToken.Length > 0;
+
+    public bool GrantsSupportAgent(string personId, string? permission) =>
+        permission == AdminPermission
+        && SupportAgentIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(personId);
 }

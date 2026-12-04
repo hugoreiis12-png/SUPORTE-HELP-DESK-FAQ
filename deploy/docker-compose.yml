@@ -41,6 +41,8 @@ services:
       BubbleSession__DataApiUrl: ${BUBBLE_DATA_API_URL:?defina BUBBLE_DATA_API_URL no .env}
       BubbleSession__ApiToken: ${BUBBLE_DATA_API_TOKEN:?defina BUBBLE_DATA_API_TOKEN no .env}
       BubbleSession__TenantId: ${BUBBLE_TENANT_ID:-comprover}
+      # Help Desk: _id dos cadastros que atendem (vírgula para mais de um). Vazio: ninguém acessa.
+      BubbleSession__SupportAgentIds: ${BUBBLE_SUPPORT_AGENT_IDS:-}
       # Substitui o localhost de desenvolvimento do appsettings.json.
       Cors__AllowedOrigins__1: ${EXTRA_CORS_ORIGIN:-https://comprover.bubbleapps.io}
     ports:

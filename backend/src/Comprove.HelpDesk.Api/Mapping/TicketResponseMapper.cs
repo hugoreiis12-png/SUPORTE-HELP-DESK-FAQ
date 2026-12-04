@@ -5,7 +5,7 @@ namespace Comprove.HelpDesk.Api.Mapping;
 
 public static class TicketResponseMapper
 {
-    public static TicketResponse ToResponse(Ticket ticket, bool includeSeverity)
+    public static TicketResponse ToResponse(Ticket ticket)
     {
         var state = ticket.Snapshot();
         return new TicketResponse(
@@ -14,12 +14,11 @@ public static class TicketResponseMapper
             Title: state.Title,
             Description: state.Description,
             CategoryId: state.CategoryId,
-            Severity: includeSeverity ? state.Severity?.ToString() : null,
-            SeverityScore: includeSeverity ? state.SeverityScore : null,
-            Impact: includeSeverity ? state.Impact.ToString() : null,
-            Scope: includeSeverity ? state.Scope.ToString() : null,
-            Frequency: includeSeverity ? state.Frequency.ToString() : null,
-            Urgency: includeSeverity ? state.Urgency?.ToString() : null,
+            Severity: state.Severity?.ToString(),
+            SeverityScore: (int?)state.Severity,
+            Impact: state.Impact.ToString(),
+            Scope: state.Scope.ToString(),
+            Frequency: state.Frequency.ToString(),
             Status: FrontendStatusMapper.Map(state.Status),
             CreatedAt: state.CreatedAt,
             UpdatedAt: state.UpdatedAt,

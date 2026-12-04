@@ -26,7 +26,7 @@ A chave só permite alcançar a porta do MongoDB: sem terminal e sem outros dest
 ## 2. Variáveis
 Copie `gerar-env.sh` para uma pasta do servidor e rode `bash gerar-env.sh`: ele cria um `.env` ali, com chaves novas de produção.
 O conteúdo vai nas variáveis da stack (passo 3). Guarde uma cópia segura; o Git não a tem.
-A `BUBBLE_SIGNING_KEY` fica só na API. O login usa `BUBBLE_DATA_API_URL`, `BUBBLE_DATA_API_TOKEN` e `BUBBLE_TENANT_ID`.
+A `BUBBLE_SIGNING_KEY` fica só na API. O login usa `BUBBLE_DATA_API_URL`, `BUBBLE_DATA_API_TOKEN` e `BUBBLE_TENANT_ID`. O Help Desk só abre para os `_id` listados em `BUBBLE_SUPPORT_AGENT_IDS`.
 Passo a passo completo de produção: [`../docs/DEPLOY-PRODUCAO.md`](../docs/DEPLOY-PRODUCAO.md).
 
 ## 3. Stack no Portainer
